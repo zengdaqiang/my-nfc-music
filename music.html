@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简约音乐播放器</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome图标 -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <style>
+    /* 全局样式 */
+    body {
+      background-color: #f5f5f7;
+    }
+    
+    /* 进度条样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      height: 3px;
+      border-radius: 2px;
+      background: #e0e0e0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2d7ff9;
+      cursor: pointer;
+    }
+    
+    /* 封面悬停效果 */
+    .cover-img {
+      transition: transform 0.3s ease;
+    }
+    .cover-img:hover {
+      transform: scale(1.02);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+  <!-- 播放器容器 -->
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-md p-6 flex flex-col items-center">
+    <!-- 歌曲封面 -->
+    <div class="w-4/5 aspect-square rounded-xl overflow-hidden mb-6 cover-img cursor-pointer" id="coverContainer">
+      <!-- 替换为你的歌曲封面图片 -->
+      <img src="https://picsum.photos/400/400" alt="歌曲封面" class="w-full h-full object-cover">
+    </div>
+    
+    <!-- 歌曲信息 -->
+    <div class="text-center mb-6 w-full">
+      <h2 class="text-xl font-bold mb-1" id="songTitle">歌曲名称</h2>
+      <p class="text-gray-500 text-sm" id="singer">歌手名称</p>
+    </div>
+    
+    <!-- 进度条 -->
+    <div class="w-full mb-4">
+      <div class="flex justify-between text-xs text-gray-400 mb-1">
+        <span id="currentTime">00:00</span>
+        <span id="totalTime">00:00</span>
+      </div>
+      <input 
+        type="range" 
+        id="progressBar" 
+        class="w-full" 
+        min="0" 
+        max="100" 
+        value="0"
+      >
+    </div>
+    
+    <!-- 控制按钮 -->
+    <div class="flex justify-center items-center space-x-8 mb-4">
+      <button class="text-gray-400 hover:text-gray-600 transition-colors">
+        <i class="fa fa-step-backward text-lg" aria-hidden="true"></i>
+      </button>
+      <button id="playPauseBtn" class="w-12 h-12 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md hover:bg-blue-600 transition-colors">
+        <i class="fa fa-play" aria-hidden="true"></i>
+      </button>
+      <button class="text-gray-400 hover:text-gray-600 transition-colors">
+        <i class="fa fa-step-forward text-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+  
+  <!-- 音频元素（隐藏） -->
+  <audio id="audioPlayer">
+    <!-- 替换为你的歌曲链接 -->
+    <source src="1.mp3" type="audio/mpeg">
+    您的浏览器不支持音频播放
+  </audio>
+  
+  <script>
+    // 获取DOM元素
+    const coverContainer = document.getElementById('coverContainer');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const progressBar = document.getElementById('progressBar');
+    const currentTimeEl = document.getElementById('currentTime');
+    const totalTimeEl = document.getElementById('totalTime');
+    const songTitle = document.getElementById('songTitle');
+    const singer = document.getElementById('singer');
+    
+    // 配置信息（请根据实际情况修改）
+    const config = {
+      songUrl: '1.mp3', // 歌曲链接
+      coverUrl: 'https://picsum.photos/400/400',    // 封面图片链接
+      songName: '歌曲名称',                         // 歌曲名称
+      singerName: '歌手名称'                        // 歌手名称
+    };
+    
+    // 初始化配置
+    audioPlayer.src = config.songUrl;
+    coverContainer.querySelector('img').src = config.coverUrl;
+    songTitle.textContent = config.songName;
+    singer.textContent = config.singerName;
+    
+    // 播放/暂停切换
+    function togglePlayPause() {
+      if (audioPlayer.paused) {
+        audioPlayer.play().then(() => {
+          playPauseBtn.innerHTML = '<i class="fa fa-pause" aria-hidden="true"></i>';
+        }).catch(() => {
+          alert('播放失败，请检查歌曲链接');
+        });
+      } else {
+        audioPlayer.pause();
+        playPauseBtn.innerHTML = '<i class="fa fa-play" aria-hidden="true"></i>';
+      }
+    }
+    
+    // 格式化时间
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    // 更新进度条
+    function updateProgress() {
+      const progress = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+      progressBar.value = progress;
+      currentTimeEl.textContent = formatTime(audioPlayer.currentTime);
+    }
+    
+    // 跳转播放进度
+    function seekToProgress() {
+      const seekTime = (progressBar.value / 100) * audioPlayer.duration;
+      audioPlayer.currentTime = seekTime;
+    }
+    
+    // 加载完成后显示总时长
+    audioPlayer.addEventListener('loadedmetadata', () => {
+      totalTimeEl.textContent = formatTime(audioPlayer.duration);
+    });
+    
+    // 播放进度更新
+    audioPlayer.addEventListener('timeupdate', updateProgress);
+    
+    // 播放结束重置
+    audioPlayer.addEventListener('ended', () => {
+      playPauseBtn.innerHTML = '<i class="fa fa-play" aria-hidden="true"></i>';
+      audioPlayer.currentTime = 0;
+    });
+    
+    // 点击封面播放/暂停
+    coverContainer.addEventListener('click', togglePlayPause);
+    
+    // 点击播放按钮
+    playPauseBtn.addEventListener('click', togglePlayPause);
+    
+    // 拖动进度条
+    progressBar.addEventListener('input', seekToProgress);
+  </script>
+</body>
+</html>
